@@ -1,8 +1,8 @@
 ---
 name: rhinder
-version: 1.3.0
+version: 1.3.1
 authors:
-- tokiarch
+- Md Toki Tazwar
 description: Live, one-way link that shows the model open in Rhino 9 in Blender, for rendering. Needs the free Rhinder add-on in Blender.
 url: https://github.com/tokiarch/rhinder
 icon: icon.png

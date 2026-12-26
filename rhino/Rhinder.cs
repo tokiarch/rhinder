@@ -23,11 +23,11 @@ using Rhino.Geometry;
 using Rhino.PlugIns;
 
 [assembly: AssemblyTitle("Rhinder")]
-[assembly: AssemblyVersion("1.3.0.0")]
-[assembly: AssemblyFileVersion("1.3.0.0")]
-[assembly: AssemblyInformationalVersion("1.3.0")]
+[assembly: AssemblyVersion("1.3.1.0")]
+[assembly: AssemblyFileVersion("1.3.1.0")]
+[assembly: AssemblyInformationalVersion("1.3.1")]
 [assembly: Guid("b6285110-6188-46b4-b1bb-edfe13b9b047")]
-[assembly: PlugInDescription(DescriptionType.Organization, "tokiarch")]
+[assembly: PlugInDescription(DescriptionType.Organization, "Md Toki Tazwar")]
 [assembly: PlugInDescription(DescriptionType.WebSite, "https://github.com/tokiarch/rhinder")]
 
 [assembly: PlugInDescription(DescriptionType.Icon, "Rhinder.icon.ico")]
