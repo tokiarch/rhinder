@@ -16,9 +16,9 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Rhinder Setup")]
 [assembly: AssemblyProduct("Rhinder")]
-[assembly: AssemblyCompany("tokiarch")]
-[assembly: AssemblyVersion("1.3.0.0")]
-[assembly: AssemblyFileVersion("1.3.0.0")]
+[assembly: AssemblyCompany("Md Toki Tazwar")]
+[assembly: AssemblyVersion("1.3.1.0")]
+[assembly: AssemblyFileVersion("1.3.1.0")]
 
 static class Setup
 {
@@ -166,7 +166,7 @@ class SetupForm : Form
         AutoScaleDimensions = new SizeF(96, 96);
         AutoScaleMode = AutoScaleMode.Dpi;
         Font = new Font("Segoe UI", 9.5f);
-        Text = "Rhinder 1.3.0 Setup";
+        Text = "Rhinder 1.3.1 Setup";
         BackColor = Color.White;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
