@@ -7,6 +7,8 @@
 
 A live link from **Rhino 9** to **Blender**, made for architectural rendering. Model in Rhino and watch Blender follow, or switch to Manual and update when you choose.
 
+<a href="https://github.com/tokiarch/rhinder/releases/download/v1.3.0/RhinderSetup.exe"><img src="images/download.png" alt="Download Rhinder for Windows" width="340"></a>
+
 > **Beta.** Tested on one Windows 11 PC with Rhino 9 and Blender 5.3. Please report problems under Issues.
 
 ![A demo tower modelled in Rhino, shown live in Blender with the Rhinder panel](images/panel.png)
@@ -24,7 +26,16 @@ A live link from **Rhino 9** to **Blender**, made for architectural rendering. M
 
 ## Install
 
-You need Windows, Rhino 9, and Blender 4.2 or newer. Download both files from [Releases](https://github.com/tokiarch/rhinder/releases).
+You need Windows, Rhino 9, and Blender 4.2 or newer.
+
+1. Download [RhinderSetup.exe](https://github.com/tokiarch/rhinder/releases/download/v1.3.0/RhinderSetup.exe).
+2. Close Rhino and Blender, then open the file and click **Install**. It needs no administrator rights.
+
+Windows may show "Windows protected your PC", because the installer is not signed with a paid certificate. If you downloaded it from this page and want to go on, choose **More info > Run anyway**. The installer's source is in the [installer](installer) folder.
+
+### Install by hand
+
+Download the `.yak` and `.zip` files from [Releases](https://github.com/tokiarch/rhinder/releases).
 
 1. **Rhino:** close Rhino, then run this in PowerShell, with the folder that holds the `.yak` file:
 

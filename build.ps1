@@ -1,4 +1,4 @@
-# Builds the Rhino plugin, its Rhino package (.yak) and the Blender add-on into .\dist.
+# Builds the Rhino plugin, its Rhino package (.yak), the Blender add-on and the Windows installer into .\dist.
 # Needs Rhino 9, Blender 4.2 or newer, the .NET 8 runtime and a C# 9 compiler (csc.exe from
 # Visual Studio or its Build Tools, 2019 or newer). Pass a path if a program is not found.
 param([string]$Csc, [string]$Blender, [string]$Rhino = "$env:ProgramFiles\Rhino 9\System")
@@ -45,4 +45,16 @@ Move-Item (Join-Path $dist 'package\*.yak') $dist -Force
 $src = Join-Path $PSScriptRoot 'blender\rhinder'
 & $Blender --command extension build --source-dir $src --output-filepath (Join-Path $dist 'rhinder-blender-1.3.0.zip')
 if ($LASTEXITCODE -ne 0) { throw 'The Blender add-on did not build.' }
+
+# The installer holds the two files above and runs on the .NET Framework that comes with Windows.
+$fx = "$env:windir\Microsoft.NET\Framework64\v4.0.30319"
+$yak = Get-Item (Join-Path $dist 'rhinder-1.3.0-*.yak')
+$zip = Get-Item (Join-Path $dist 'rhinder-blender-1.3.0.zip')
+$setup = Join-Path $PSScriptRoot 'installer'
+& $Csc -noconfig -nologo -nostdlib -target:winexe -optimize+ -deterministic -warn:4 "-out:$(Join-Path $dist 'RhinderSetup.exe')" `
+    "-win32icon:$(Join-Path $PSScriptRoot 'rhino\icon.ico')" "-win32manifest:$(Join-Path $setup 'app.manifest')" `
+    "-r:$fx\mscorlib.dll" "-r:$fx\System.dll" "-r:$fx\System.Core.dll" "-r:$fx\System.Drawing.dll" "-r:$fx\System.Windows.Forms.dll" `
+    "-resource:$($yak.FullName),$($yak.Name)" "-resource:$($zip.FullName),$($zip.Name)" `
+    "-resource:$(Join-Path $PSScriptRoot 'images\icon.png'),logo.png" (Join-Path $setup 'RhinderSetup.cs')
+if ($LASTEXITCODE -ne 0) { throw 'The installer did not compile.' }
 Get-ChildItem $dist -File | Select-Object Name, Length
