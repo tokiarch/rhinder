@@ -1,0 +1,15 @@
+schema_version = "1.0.0"
+
+id = "rhinder"
+version = "1.2.0"
+name = "Rhinder"
+tagline = "Shows the model open in Rhino 9, live, in Blender"
+maintainer = "tokiarch"
+website = "https://github.com/tokiarch/rhinder"
+type = "add-on"
+blender_version_min = "4.2.0"
+license = ["SPDX:GPL-3.0-or-later"]
+tags = ["Import-Export"]
+
+[permissions]
+network = "Connects to Rhino on this computer only"

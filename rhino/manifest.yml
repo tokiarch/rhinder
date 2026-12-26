@@ -1,0 +1,14 @@
+---
+name: rhinder
+version: 1.2.0
+authors:
+- tokiarch
+description: Live, one-way link that shows the model open in Rhino 9 in Blender, for rendering. Needs the free Rhinder add-on in Blender.
+url: https://github.com/tokiarch/rhinder
+icon: icon.png
+keywords:
+- blender
+- render
+- live link
+- sync
+- architecture
