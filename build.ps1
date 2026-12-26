@@ -43,13 +43,13 @@ finally { Pop-Location }
 Move-Item (Join-Path $dist 'package\*.yak') $dist -Force
 
 $src = Join-Path $PSScriptRoot 'blender\rhinder'
-& $Blender --command extension build --source-dir $src --output-filepath (Join-Path $dist 'rhinder-blender-1.3.0.zip')
+& $Blender --command extension build --source-dir $src --output-filepath (Join-Path $dist 'rhinder-blender-1.3.1.zip')
 if ($LASTEXITCODE -ne 0) { throw 'The Blender add-on did not build.' }
 
 # The installer holds the two files above and runs on the .NET Framework that comes with Windows.
 $fx = "$env:windir\Microsoft.NET\Framework64\v4.0.30319"
-$yak = Get-Item (Join-Path $dist 'rhinder-1.3.0-*.yak')
-$zip = Get-Item (Join-Path $dist 'rhinder-blender-1.3.0.zip')
+$yak = Get-Item (Join-Path $dist 'rhinder-1.3.1-*.yak')
+$zip = Get-Item (Join-Path $dist 'rhinder-blender-1.3.1.zip')
 $setup = Join-Path $PSScriptRoot 'installer'
 & $Csc -noconfig -nologo -nostdlib -target:winexe -optimize+ -deterministic -warn:4 "-out:$(Join-Path $dist 'RhinderSetup.exe')" `
     "-win32icon:$(Join-Path $PSScriptRoot 'rhino\icon.ico')" "-win32manifest:$(Join-Path $setup 'app.manifest')" `

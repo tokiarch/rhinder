@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1 (beta)
+
+- The author is now shown as Md Toki Tazwar
+
 ## 1.3.0 (beta)
 
 - RhinderSetup.exe installs both halves at once
