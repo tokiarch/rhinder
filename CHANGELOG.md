@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0 (beta)
+
+- **Open Blender** in Rhino: one click turns the link on, starts Blender and connects it
+- A Rhinder panel in Rhino: turn the link on or off, switch between Live and Manual, update, and leave out layers
+- The logo now shows in Blender's panel and in Rhino
+
 ## 1.2.0 (beta)
 
 First public release.

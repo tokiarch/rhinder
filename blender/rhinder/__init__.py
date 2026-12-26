@@ -5,6 +5,7 @@ One way (Rhino -> Blender), on this computer only. A background thread reads the
 connection; Blender data is only ever touched from a timer on the main thread.
 """
 import json
+import os
 import queue
 import socket
 import struct
@@ -12,6 +13,7 @@ import threading
 import time
 
 import bpy
+import bpy.utils.previews
 import numpy as np
 from bpy.app.handlers import persistent
 from mathutils import Matrix, Vector
@@ -616,9 +618,15 @@ class RHINDER_PT_panel(bpy.types.Panel):
     bl_region_type = "UI"
     bl_category = "Rhinder"
 
+    def draw_header(self, context):
+        if ICONS:
+            self.layout.label(text="", icon_value=ICONS["logo"].icon_id)
+
     def draw(self, context):
         col = self.layout.column()
         on = State.session is not None
+        if ICONS and not on:
+            col.template_icon(icon_value=ICONS["logo"].icon_id, scale=4)
         col.label(text=State.status, icon="LINKED" if on else "UNLINKED")
         if State.problems:
             col.label(text="%d updates failed, see console" % State.problems, icon="ERROR")
@@ -658,11 +666,16 @@ def set_mode(_self, value):
 
 CLASSES = (RHINDER_OT_connect, RHINDER_OT_disconnect, RHINDER_OT_rebuild, RHINDER_OT_update,
            RHINDER_PT_panel)
+ICONS = None    # the logo, loaded in register()
+
 HANDLERS = (("undo_post", on_data_replaced), ("redo_post", on_data_replaced), ("load_post", on_data_replaced),
             ("render_init", on_render_start), ("render_complete", on_render_end), ("render_cancel", on_render_end))
 
 
 def register():
+    global ICONS
+    ICONS = bpy.utils.previews.new()
+    ICONS.load("logo", os.path.join(os.path.dirname(__file__), "icon.png"), "IMAGE")
     for c in CLASSES:
         bpy.utils.register_class(c)
     bpy.types.WindowManager.rhinder_camera = bpy.props.BoolProperty(
@@ -678,6 +691,7 @@ def register():
 
 
 def unregister():
+    global ICONS
     stop()
     for name, fn in HANDLERS:
         if fn in getattr(bpy.app.handlers, name):
@@ -686,3 +700,5 @@ def unregister():
     del bpy.types.WindowManager.rhinder_mode
     for c in reversed(CLASSES):
         bpy.utils.unregister_class(c)
+    bpy.utils.previews.remove(ICONS)
+    ICONS = None

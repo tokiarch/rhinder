@@ -23,12 +23,14 @@ using Rhino.Geometry;
 using Rhino.PlugIns;
 
 [assembly: AssemblyTitle("Rhinder")]
-[assembly: AssemblyVersion("1.2.0.0")]
-[assembly: AssemblyFileVersion("1.2.0.0")]
-[assembly: AssemblyInformationalVersion("1.2.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyFileVersion("1.3.0.0")]
+[assembly: AssemblyInformationalVersion("1.3.0")]
 [assembly: Guid("b6285110-6188-46b4-b1bb-edfe13b9b047")]
 [assembly: PlugInDescription(DescriptionType.Organization, "tokiarch")]
 [assembly: PlugInDescription(DescriptionType.WebSite, "https://github.com/tokiarch/rhinder")]
+
+[assembly: PlugInDescription(DescriptionType.Icon, "Rhinder.icon.ico")]
 
 namespace Rhinder
 {
@@ -36,6 +38,14 @@ namespace Rhinder
     {
         public static RhinderPlugIn Instance { get; private set; }
         public RhinderPlugIn() { Instance = this; }
+        // Loaded at startup, so the panel is always in the Panels menu.
+        public override PlugInLoadTime LoadTime { get { return PlugInLoadTime.AtStartup; } }
+        protected override LoadReturnCode OnLoad(ref string errorMessage)
+        {
+            Rhino.UI.Panels.RegisterPanel(this, typeof(RhinderPanel), "Rhinder", typeof(RhinderPlugIn).Assembly,
+                                          "Rhinder.icon.ico", Rhino.UI.PanelType.System);
+            return LoadReturnCode.Success;
+        }
         protected override void OnShutdown() { Link.Stop(); base.OnShutdown(); }
     }
 
@@ -57,6 +67,7 @@ namespace Rhinder
                 RhinoApp.WriteLine("Rhinder could not start: " + error);
                 return Result.Failure;
             }
+            RhinderPanel.Open();
             RhinoApp.WriteLine("Rhinder is on" + (Link.Live ? "" : " in Manual mode") + ". In Blender, press N in the 3D view, open the Rhinder tab and click Connect.");
             return Result.Success;
         }
@@ -115,6 +126,237 @@ namespace Rhinder
             Link.SkipChanged();
             RhinoApp.WriteLine("Rhinder leaves out " + picked.Length + " layers and their sublayers.");
             return Result.Success;
+        }
+    }
+
+    [Guid("7b29365d-b832-4552-941a-9f8ff486174a")]
+    public class RhinderPanelCommand : Command
+    {
+        public override string EnglishName { get { return "RhinderPanel"; } }
+        protected override Result RunCommand(RhinoDoc doc, RunMode mode)
+        {
+            RhinderPanel.Open();
+            return Result.Success;
+        }
+    }
+
+    [Guid("ff5fa106-7703-486b-9046-8b6666215576")]
+    public class RhinderOpenBlenderCommand : Command
+    {
+        public override string EnglishName { get { return "RhinderOpenBlender"; } }
+        protected override Result RunCommand(RhinoDoc doc, RunMode mode)
+        {
+            bool ok;
+            RhinoApp.WriteLine(Blender.Open(out ok));
+            return ok ? Result.Success : Result.Nothing;
+        }
+    }
+
+    // ---- starting Blender --------------------------------------------------------
+
+    static class Blender
+    {
+        static Process started;
+
+        // Runs inside the new Blender once its window is up.
+        const string Script =
+            "import bpy\n" +
+            "def rhinder_go():\n" +
+            "    wm = bpy.context.window_manager\n" +
+            "    if not wm.windows: return 0.5\n" +
+            "    if hasattr(bpy.types, 'RHINDER_OT_connect'):\n" +
+            "        bpy.ops.rhinder.connect()\n" +
+            "        for area in wm.windows[0].screen.areas:\n" +
+            "            if area.type == 'VIEW_3D': area.spaces.active.show_region_ui = True\n" +
+            "        bpy.app.timers.register(rhinder_tab, first_interval=0.5)\n" +
+            "    else:\n" +
+            "        def draw(self, context):\n" +
+            "            self.layout.label(text='Install the Rhinder add-on: Edit > Preferences > Get Extensions > Install from Disk')\n" +
+            "        with bpy.context.temp_override(window=wm.windows[0]):\n" +
+            "            wm.popup_menu(draw, title='Rhinder is not installed in this Blender', icon='INFO')\n" +
+            "def rhinder_tab():\n" +
+            "    for area in bpy.context.window_manager.windows[0].screen.areas:\n" +
+            "        for region in area.regions:\n" +
+            "            if area.type == 'VIEW_3D' and region.type == 'UI':\n" +
+            "                try: region.active_panel_category = 'Rhinder'\n" +
+            "                except Exception: pass\n" +
+            "                region.tag_redraw()\n" +
+            "bpy.app.timers.register(rhinder_go, first_interval=0.5)\n";
+
+        // Turns the link on and starts Blender, unless one is already open. Returns what to tell the user.
+        public static string Open(out bool ok)
+        {
+            ok = false;
+            string error = Link.Running ? null : Link.Start();
+            if (error != null) return "Could not start: " + error;
+            if (Link.Connected) { ok = true; return "Blender is already connected."; }
+            if (Starting()) { ok = true; return "Blender is starting. It connects by itself."; }
+            if (IsOpen()) return "Blender is already open. There, press N, open the Rhinder tab and click Connect.";
+            string exe = Find();
+            if (exe == null) return "Blender was not found.";
+            try
+            {
+                var info = new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe) };
+                info.ArgumentList.Add("--python-expr");
+                info.ArgumentList.Add(Script);
+                started = Process.Start(info);
+            }
+            catch (Exception e) { return "Blender could not start: " + e.Message; }
+            ok = true;
+            return "Starting Blender. It connects by itself.";
+        }
+
+        static bool Starting()
+        {
+            try { return started != null && !started.HasExited && (DateTime.Now - started.StartTime).TotalSeconds < 30; }
+            catch (Exception) { return false; }
+        }
+
+        static bool IsOpen()
+        {
+            try { if (started != null && !started.HasExited) return true; } catch (Exception) { }
+            bool open = false;
+            foreach (var p in Process.GetProcessesByName("blender"))
+                using (p)
+                    try { open |= p.MainWindowHandle != IntPtr.Zero; } catch (Exception) { }
+            return open;
+        }
+
+        // The newest Blender that has Rhinder, else the newest one, else ask.
+        static string Find()
+        {
+            var plugin = RhinderPlugIn.Instance;
+            string best = plugin == null ? null : plugin.Settings.GetString("BlenderPath", null);
+            if (!string.IsNullOrEmpty(best) && File.Exists(best)) return best;
+            best = null;
+            string home = Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.ProgramFiles), "Blender Foundation");
+            string data = Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.ApplicationData), "Blender Foundation", "Blender");
+            Version bestVersion = null;
+            bool bestHas = false;
+            if (Directory.Exists(home))
+                foreach (string dir in Directory.GetDirectories(home, "Blender *"))
+                {
+                    string exe = Path.Combine(dir, "blender.exe");
+                    Version v;
+                    if (!File.Exists(exe) || !Version.TryParse(Path.GetFileName(dir).Substring(8), out v)) continue;
+                    if (v < new Version(4, 2)) continue;
+                    bool has = false;
+                    string ext = Path.Combine(data, v.ToString(2), "extensions");
+                    try
+                    {
+                        if (Directory.Exists(ext))
+                            foreach (string repo in Directory.GetDirectories(ext))
+                                has |= File.Exists(Path.Combine(repo, "rhinder", "blender_manifest.toml"));
+                    }
+                    catch (Exception) { }
+                    if (best != null && (bestHas && !has || bestHas == has && v < bestVersion)) continue;
+                    best = exe; bestVersion = v; bestHas = has;
+                }
+            if (best != null) return best;
+            var ask = new Rhino.UI.OpenFileDialog { Title = "Where is blender.exe?", Filter = "Blender (blender.exe)|blender.exe" };
+            if (!ask.ShowOpenDialog()) return null;
+            if (plugin != null) { plugin.Settings.SetString("BlenderPath", ask.FileName); plugin.SaveSettings(); }
+            return ask.FileName;
+        }
+    }
+
+    // ---- the panel in Rhino ------------------------------------------------------
+
+    [Guid("02d9e64b-30e8-44dc-9f87-37ed52df96fe")]
+    public class RhinderPanel : Eto.Forms.Panel
+    {
+        readonly Eto.Forms.Label status = new Eto.Forms.Label { Wrap = Eto.Forms.WrapMode.Word };
+        readonly Eto.Forms.Button open = new Eto.Forms.Button { Text = "Open Blender" };
+        readonly Eto.Forms.Button power = new Eto.Forms.Button();
+        readonly Eto.Forms.Button update = new Eto.Forms.Button { Text = "Update Now" };
+        readonly Eto.Forms.Button skip = new Eto.Forms.Button { Text = "Leave Out Layers..." };
+        readonly Eto.Forms.RadioButtonList mode = new Eto.Forms.RadioButtonList { Spacing = new Eto.Drawing.Size(16, 0) };
+        readonly Eto.Forms.UITimer timer = new Eto.Forms.UITimer { Interval = 0.5 };
+        string note;
+        bool filling;
+
+        public RhinderPanel()
+        {
+            var logo = new Eto.Forms.ImageView
+            {
+                Image = Eto.Drawing.Bitmap.FromResource("Rhinder.icon.png", typeof(RhinderPanel).Assembly),
+                Size = new Eto.Drawing.Size(64, 64)
+            };
+            var title = new Eto.Forms.Label { Text = "Rhinder", Font = Eto.Drawing.SystemFonts.Bold(16) };
+            var about = new Eto.Forms.Label { Text = "Live link from Rhino to Blender", Wrap = Eto.Forms.WrapMode.Word };
+            mode.Items.Add("Live"); mode.Items.Add("Manual");
+
+            open.Click += (s, e) => { bool ok; note = Blender.Open(out ok); Fill(); };
+            power.Click += (s, e) =>
+            {
+                note = null;
+                if (Link.Running) Link.Stop();
+                else { string error = Link.Start(); if (error != null) note = "Could not start: " + error; }
+                Fill();
+            };
+            update.Click += (s, e) => { Link.Update(); Fill(); };
+            skip.Click += (s, e) => RhinoApp.RunScript("_RhinderSkip", false);
+            mode.SelectedIndexChanged += (s, e) => { if (!filling && mode.SelectedIndex >= 0) { Link.Live = mode.SelectedIndex == 0; Fill(); } };
+            timer.Elapsed += (s, e) => Fill();
+            Load += (s, e) => timer.Start();
+            UnLoad += (s, e) => timer.Stop();
+
+            var words = new Eto.Forms.StackLayout
+            {
+                Spacing = 2, HorizontalContentAlignment = Eto.Forms.HorizontalAlignment.Stretch,
+                Items = { title, about }
+            };
+            var header = new Eto.Forms.StackLayout
+            {
+                Orientation = Eto.Forms.Orientation.Horizontal, Spacing = 10,
+                VerticalContentAlignment = Eto.Forms.VerticalAlignment.Center,
+                Items = { logo, new Eto.Forms.StackLayoutItem(words, true) }
+            };
+            var start = new Eto.Forms.TableLayout
+            {
+                Spacing = new Eto.Drawing.Size(6, 0),
+                Rows = { new Eto.Forms.TableRow(new Eto.Forms.TableCell(open, true), new Eto.Forms.TableCell(power, true)) }
+            };
+            Content = new Eto.Forms.StackLayout
+            {
+                Padding = 10, Spacing = 8, HorizontalContentAlignment = Eto.Forms.HorizontalAlignment.Stretch,
+                Items = { header, start, status, mode, update, skip }
+            };
+            Fill();
+        }
+
+        // The first time, as a tab beside Layers; after that, wherever the user put it.
+        public static void Open()
+        {
+            Guid id = typeof(RhinderPanel).GUID;
+            Guid[] bars = Rhino.UI.Panels.PanelDockBars(Rhino.UI.PanelIds.Layers);
+            if (Rhino.UI.Panels.PanelDockBars(id).Length == 0 && bars.Length > 0) Rhino.UI.Panels.OpenPanel(bars[0], id, true);
+            else Rhino.UI.Panels.OpenPanel(id, true);
+        }
+
+        static void Put(Eto.Forms.TextControl c, string text) { if (c.Text != text) c.Text = text; }
+
+        static string Waiting(bool live)
+        {
+            int n = Link.WaitingNow;
+            return live ? "" : n > 0 ? "\n" + n + (n == 1 ? " changed object" : " changed objects") + " waiting"
+                 : Link.OtherWaiting ? "\nOther changes waiting" : "\nUp to date";
+        }
+
+        void Fill()
+        {
+            filling = true;
+            bool on = Link.Running, connected = on && Link.Connected, live = Link.Live;
+            Put(power, on ? "Turn Off" : "Turn On");
+            if (connected) note = null;
+            open.Enabled = !connected;
+            Put(status, note != null ? note
+                      : !on ? "Off"
+                      : !connected ? "On. Click Open Blender, or in an open Blender press N, open the Rhinder tab and click Connect."
+                      : "Connected: " + Link.ObjectCount() + " objects in Blender" + Waiting(live));
+            if (mode.SelectedIndex != (live ? 0 : 1)) mode.SelectedIndex = live ? 0 : 1;
+            update.Enabled = connected && !live;
+            filling = false;
         }
     }
 
@@ -258,6 +500,9 @@ namespace Rhinder
         static bool pushing;
         static Client greeted;
         static string lastMode;
+        // For the panel in Rhino.
+        public static int WaitingNow { get; private set; }
+        public static bool OtherWaiting { get; private set; }
         static readonly Stopwatch sinceMode = Stopwatch.StartNew();
         static bool? live;
         public static bool Live
@@ -511,6 +756,7 @@ namespace Rhinder
                       || checkLight || instancesDirty || dirtyAll;
                 if (serial == doc.RuntimeSerialNumber) waiting = Waiting(doc);
             }
+            WaitingNow = waiting; OtherWaiting = other;
             string s = Live + "|" + waiting + "|" + other;
             if (s == lastMode) return;
             lastMode = s;
@@ -602,7 +848,7 @@ namespace Rhinder
             foreach (var o in doc.Objects.GetObjectList(st)) if (!Skipped(doc, o)) yield return o;
         }
 
-        static int ObjectCount()
+        public static int ObjectCount()
         {
             int n = groupOf.Count;
             foreach (var id in sent.Keys) if (!members.ContainsKey(id)) n++;

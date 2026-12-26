@@ -27,6 +27,8 @@ $lines = @('-nostdlib', '-target:library', '-optimize+', '-deterministic', '-war
 $lines += Get-ChildItem $net.FullName -Filter *.dll | Where-Object {
     try { [Reflection.AssemblyName]::GetAssemblyName($_.FullName) | Out-Null; $true } catch { $false }
 } | ForEach-Object { '-r:"' + $_.FullName + '"' }
+$lines += '-r:"' + (Join-Path $Rhino 'Eto.dll') + '"', ('-r:"' + (Join-Path $Rhino 'netcore\System.Drawing.Common.dll') + '"')
+foreach ($i in 'icon.ico', 'icon.png') { $lines += '-resource:"' + (Join-Path $PSScriptRoot "rhino\$i") + '",Rhinder.' + $i }
 $lines += '-r:"' + $common + '"', '-out:"' + $rhp + '"', '"' + (Join-Path $PSScriptRoot 'rhino\Rhinder.cs') + '"'
 $rsp = Join-Path $dist 'build.rsp'
 [IO.File]::WriteAllLines($rsp, $lines)
@@ -41,6 +43,6 @@ finally { Pop-Location }
 Move-Item (Join-Path $dist 'package\*.yak') $dist -Force
 
 $src = Join-Path $PSScriptRoot 'blender\rhinder'
-& $Blender --command extension build --source-dir $src --output-filepath (Join-Path $dist 'rhinder-blender-1.2.0.zip')
+& $Blender --command extension build --source-dir $src --output-filepath (Join-Path $dist 'rhinder-blender-1.3.0.zip')
 if ($LASTEXITCODE -ne 0) { throw 'The Blender add-on did not build.' }
 Get-ChildItem $dist -File | Select-Object Name, Length

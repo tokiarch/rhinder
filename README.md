@@ -30,20 +30,26 @@ You need Windows, Rhino 9, and Blender 4.2 or newer. Download both files from [R
 
        & "C:\Program Files\Rhino 9\System\Yak.exe" install rhinder --source "C:\path\to\folder"
 
-2. **Blender:** go to **Edit > Preferences > Get Extensions**, open the menu at the top right, choose **Install from Disk** and pick `rhinder-blender-1.2.0.zip`.
+2. **Blender:** go to **Edit > Preferences > Get Extensions**, open the menu at the top right, choose **Install from Disk** and pick `rhinder-blender-1.3.0.zip`.
 
 To remove them, run `Yak.exe uninstall rhinder` with Rhino closed, and uninstall Rhinder in Blender's preferences.
 
 ## Use
 
-1. In Rhino, type `Rhinder`. The first time after installing, Rhino may need a moment before it knows the command. If it says "Unknown command", wait a few seconds and try again.
-2. In Blender, press **N** in the 3D view, open the **Rhinder** tab and click **Connect**.
+1. In Rhino, type `RhinderPanel` to show the Rhinder panel. The first time after installing, Rhino may need a moment before it knows the command. If it says "Unknown command", wait a few seconds and try again.
+2. Click **Open Blender**. It turns the link on, starts Blender and connects it.
 3. Model in Rhino. In Blender, press **Numpad 0** to look through Rhino's camera.
 
-Do steps 1 and 2 each time you start the programs. If only Rhino restarts, Blender reconnects by itself once you type `Rhinder` again.
+**Blender already open?** Turn the link on in Rhino. Then, in Blender, press **N** in the 3D view, open the **Rhinder** tab and click **Connect**.
+
+If only Rhino restarts, Blender reconnects by itself once you turn the link on again. If you have several Blender versions, the button starts the newest one that has Rhinder.
+
+![The Rhinder panel in Rhino](images/rhino-panel.png)
 
 | Rhino command | What it does |
 |---|---|
+| `RhinderPanel` | Shows the Rhinder panel |
+| `RhinderOpenBlender` | Turns the link on, then starts and connects Blender |
 | `Rhinder` | Turns the link on or off |
 | `RhinderMode` | Switches between Live and Manual |
 | `RhinderUpdate` | Sends waiting changes in Manual mode |
